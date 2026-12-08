@@ -548,7 +548,7 @@ wheels = [
 
 [[package]]
 name = "mutmut"
-version = "3.8.1"
+version = "3.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -559,9 +559,9 @@ dependencies = [
     { name = "textual" },
     { name = "toml", marker = "python_full_version < '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/46/2b92ba15645575501fced5c930bd61afbf0dcf5878fcd53615d20f8b838d/mutmut-3.8.1.tar.gz", hash = "sha256:9fb7cfc23caabff22a938e33b8d34317f5fa79b1deab82642cd5e014f3f400aa", size = 87451, upload-time = "2026-10-28T07:54:39.055Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/83/b93b33f31449e5d05dcbd4f886b233ab348c9502641e5adffebd497cd713/mutmut-3.9.0.tar.gz", hash = "sha256:2edf21298646f088d86f516b81514aa3da4f58eacd85750fba73b362daeaa64e", size = 102760, upload-time = "2026-11-28T15:10:42.283Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/18/0d/1885a8307b845e5b44ddf568939900819653e0168356ab94ed670b0e7ed0/mutmut-3.8.1-py3-none-any.whl", hash = "sha256:e424d72c0557b6a52a721d9b71e2d18eb9590af746db0bbad50b71e8d4d8ed78", size = 82376, upload-time = "2026-10-28T07:54:36.982Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/ff/7c902edc0b7a70e20872b7029cfe33c16df521bba934e986be572354510b/mutmut-3.9.0-py3-none-any.whl", hash = "sha256:4b6158a61fea77886dd9d1e879c33d7f9afdc2ea6058091f8acdd23a71cc2bea", size = 95629, upload-time = "2026-11-28T15:10:40.158Z" },
 ]
 
 [[package]]
