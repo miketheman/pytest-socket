@@ -148,6 +148,22 @@ def test_single_cli_arg_connect_enabled(assert_connect):
     assert_connect(True, cli_arg=localhost)
 
 
+def test_empty_cli_arg_connect_blocked(pytester):
+    pytester.makepyfile("""
+        import socket
+
+        import pytest
+
+        from pytest_socket import SocketConnectBlockedError
+
+        def test_empty_allowlist():
+            with pytest.raises(SocketConnectBlockedError):
+                socket.socket().connect(('127.0.0.1', 1))
+        """)
+    result = pytester.runpytest("--allow-hosts=")
+    result.assert_outcomes(passed=1)
+
+
 def test_single_cli_arg_connect_enabled_localhost_resolved(assert_connect):
     assert_connect(True, cli_arg="localhost")
 
