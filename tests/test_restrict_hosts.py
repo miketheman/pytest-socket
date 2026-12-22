@@ -160,6 +160,22 @@ def test_single_cli_arg_localhost_hostname_localhost_connect_enabled(assert_conn
     assert_connect(True, cli_arg="localhost", host="localhost")
 
 
+@pytest.mark.parametrize(
+    ("allowed_host", "connected_host", "should_pass"),
+    [
+        ("LOCALHOST", "localhost", True),
+        ("localhost", "LOCALHOST", True),
+        ("127.0.0.1", "127.0.0.1", True),
+        ("LoCaLhOsT", "lOcAlHoSt", True),
+        ("localhost", "unrelated.invalid", False),
+    ],
+)
+def test_hostname_matching_is_case_insensitive(
+    assert_connect, allowed_host, connected_host, should_pass
+):
+    assert_connect(should_pass, cli_arg=allowed_host, host=connected_host)
+
+
 def test_single_cli_arg_connect_disabled_hostname_resolved(assert_connect):
     result = assert_connect(
         False,
