@@ -230,7 +230,7 @@ def _resolve_allow_hosts(item: pytest.Item) -> str | list[str] | None:
     hosts = None
     if mark_restrictions:
         hosts = mark_restrictions.args[0]
-    elif cli_restrictions:
+    elif cli_restrictions is not None:
         hosts = cli_restrictions
 
     socket_allow_hosts(
