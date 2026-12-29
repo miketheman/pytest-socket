@@ -19,7 +19,7 @@ mypy is **not** a pre-commit hook; CI runs it separately, so run `uv run mypy sr
 
 ## Mutation testing
 
-`make mutmut` fails on any surviving mutant; a full run takes about two minutes. mutmut keeps results in `mutants/` and only re-tests a mutant when its function or one of its tests changes, so later runs take seconds. `rm -rf mutants` (or `make clean`) forces a full run. The gate still tolerates `segfault` results, which mutmut before 3.9 reported for mutants of the plugin's own pytest hooks. mutmut lives in its own `mutmut` dependency group, not `dev`: its libcst dependency lags new Python releases.
+`make mutmut` fails on any surviving mutant; a full run takes about two minutes. mutmut keeps results in `mutants/` and only re-tests a mutant when its function or one of its tests changes, so later runs take seconds. `rm -rf mutants` (or `make clean`) forces a full run. mutmut lives in its own `mutmut` dependency group, not `dev`: its libcst dependency lags new Python releases.
 
 ## CI
 

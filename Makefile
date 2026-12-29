@@ -27,13 +27,10 @@ mutmut: $(INSTALL_STAMP)
 	@uv run --group mutmut mutmut run
 	@results=$$(uv run --group mutmut mutmut results); \
 	echo "$$results"; \
-	bad=$$(echo "$$results" | grep -E "__mutmut_[0-9]+:" | grep -v ": segfault$$" || true); \
+	bad=$$(echo "$$results" | grep -E "__mutmut_[0-9]+:" || true); \
 	if [ -n "$$bad" ]; then \
 		echo "ERROR: non-killed mutants detected (see above)"; exit 1; \
 	fi
-	@# Segfaults are tolerated: mutating the plugin's own pytest hooks crashes
-	@# the inner pytest that mutmut runs (non-deterministic, esp. free-threaded),
-	@# so they can't be "killed" by a test. Any other non-killed status fails.
 
 dist: clean $(INSTALL_STAMP)
 	@uv build
