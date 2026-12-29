@@ -328,6 +328,11 @@ def is_ipaddress(address: str) -> bool:
         return False
 
 
+def _normalize_host(host: str) -> str:
+    """Normalize DNS hostnames without changing IP address literals."""
+    return host if is_ipaddress(host) else host.casefold()
+
+
 def resolve_hostnames(hostname: str) -> set[str]:
     try:
         return {
@@ -398,7 +403,7 @@ def socket_allow_hosts(
     allowed_ip_hosts_by_host = normalize_allowed_hosts(plain_hosts, resolution_cache)
     allowed_ip_hosts_and_hostnames = set(
         itertools.chain(*allowed_ip_hosts_by_host.values())
-    ) | set(allowed_ip_hosts_by_host.keys())
+    ) | {_normalize_host(host) for host in allowed_ip_hosts_by_host}
     allowed_list = sorted(
         [
             (
@@ -413,7 +418,8 @@ def socket_allow_hosts(
 
     def guarded_connect(inst: socket.socket, *args: Any) -> None:
         host = host_from_connect_args(args)
-        if host in allowed_ip_hosts_and_hostnames or (
+        normalized_host = _normalize_host(host) if host is not None else None
+        if normalized_host in allowed_ip_hosts_and_hostnames or (
             _is_unix_socket(inst.family) and allow_unix_socket
         ):
             return _true_connect(inst, *args)
