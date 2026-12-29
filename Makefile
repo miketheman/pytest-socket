@@ -9,7 +9,7 @@ all: test
 clean:
 	@find . -name \*.pyc -delete
 	@find . -name __pycache__ -delete
-	@rm -fr $(INSTALL_STAMP) .cache/ .coverage .pytest_cache/ *.egg-info/ dist/ htmlcov/ .venv/
+	@rm -fr $(INSTALL_STAMP) .cache/ .coverage .pytest_cache/ *.egg-info/ dist/ htmlcov/ mutants/ .venv/
 
 install: $(INSTALL_STAMP)
 uv.lock:

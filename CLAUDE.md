@@ -19,12 +19,13 @@ mypy is **not** a pre-commit hook; CI runs it separately, so run `uv run mypy sr
 
 ## Mutation testing
 
-`make mutmut` fails on any surviving mutant. Mutating the plugin's own pytest hooks crashes the inner pytest, so roughly 20 mutants report `segfault` (count varies run to run); the gate tolerates those. mutmut lives in its own `mutmut` dependency group, not `dev`: its libcst dependency lags new Python releases.
+`make mutmut` fails on any surviving mutant; a full run takes about two minutes. mutmut keeps results in `mutants/` and only re-tests a mutant when its function or one of its tests changes, so later runs take seconds. `rm -rf mutants` (or `make clean`) forces a full run. The gate still tolerates `segfault` results, which mutmut before 3.9 reported for mutants of the plugin's own pytest hooks. mutmut lives in its own `mutmut` dependency group, not `dev`: its libcst dependency lags new Python releases.
 
 ## CI
 
 - `.github/workflows/python.yml` passes the matrix version to setup-uv's `python-version` (sets `UV_PYTHON` and the cache key). Don't go back to a separate `uv python install` step: `uv sync` ignores it and falls back to the system Python. Check a job log's `Using CPython ...` line to confirm the interpreter.
 - Adding a Python version: the matrix in `python.yml`, the classifier in `pyproject.toml`, and the single version in `codspeed.yml`. CodSpeed can't run the same benchmarks across a version matrix, so move it rather than adding a second version.
+- `.github/workflows/mutation.yml` runs `make mutmut` on one Python version and caches `mutants/`, keyed on `uv.lock` and `pyproject.toml` so a dependency or mutmut config change starts from nothing. To drop the cache, run the workflow by hand with `clear-cache` checked.
 - `zizmor .github/workflows/` audits workflow changes locally; CI runs it too.
 
 ## Commits

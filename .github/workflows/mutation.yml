@@ -1,0 +1,62 @@
+name: Mutation Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      clear-cache:
+        description: Delete the cached mutant results and test every mutant again
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  mutmut:
+    name: Run mutmut
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write # Required to delete the cache when `clear-cache` is set.
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Install uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: true
+        prune-cache: false
+        # One version: mutmut's libcst dependency lags new Python releases.
+        python-version: "3.14"
+    - name: Delete cached mutant results
+      if: ${{ inputs.clear-cache }}
+      run: gh cache list --key mutmut- --json id --jq '.[].id' | xargs -r -n1 gh cache delete
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+    # mutmut re-tests a mutant when its function or one of its tests changes,
+    # so results from an earlier commit are safe to start from. A dependency
+    # or mutmut config change starts from nothing.
+    - name: Restore mutant results
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: mutants
+        key: mutmut-${{ hashFiles('uv.lock', 'pyproject.toml') }}-${{ hashFiles('src/**', 'tests/**') }}
+        restore-keys: mutmut-${{ hashFiles('uv.lock', 'pyproject.toml') }}-
+    - name: Run mutation tests
+      run: make mutmut
+    - name: Save mutant results
+      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: mutants
+        key: ${{ steps.cache.outputs.cache-primary-key }}
