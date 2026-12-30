@@ -227,6 +227,27 @@ def test_socket_enabled_fixture(pytester, socket_enabled):
         assert_socket_blocked(result)
 
 
+def test_socket_enabled_fixture_covers_fixtures_set_up_before_it(pytester):
+    """The fixture's name on the test is enough: fixtures that pytest sets up
+    ahead of `socket_enabled` already find the socket enabled."""
+    pytester.makepyfile("""
+        import socket
+
+        import pytest
+
+
+        @pytest.fixture
+        def opens_a_socket():
+            socket.socket().close()
+
+
+        def test_socket_enabled(opens_a_socket, socket_enabled):
+            pass
+        """)
+    result = pytester.runpytest("--disable-socket")
+    result.assert_outcomes(passed=1)
+
+
 def test_mix_and_match(pytester, socket_enabled):
     pytester.makepyfile("""
         import socket
@@ -329,7 +350,12 @@ def test_blocked_call_raises_with_warnings_as_errors(pytester):
                 socket.socket()
         """)
     result = pytester.runpytest(
-        "-W", "error", "-W", "ignore::pytest_socket.SocketBlockedWarning"
+        "-p",
+        "no:codspeed",
+        "-W",
+        "error",
+        "-W",
+        "ignore::pytest_socket.SocketBlockedWarning",
     )
     result.assert_outcomes(passed=1)
 
@@ -363,6 +389,8 @@ def test_exceptions_are_pickleable(exc):
         restored = pickle.loads(pickle.dumps(exc))
     assert type(restored) is type(exc)
     assert restored.args == exc.args
+    # The copy must be picklable too: a worker's exception can be relayed twice.
+    assert restored.__reduce__() == exc.__reduce__()
 
 
 @unix_sockets_only
