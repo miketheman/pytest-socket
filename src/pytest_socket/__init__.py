@@ -332,11 +332,10 @@ def host_from_connect_args(args: tuple[Any, ...]) -> str | None:
 
 
 def host_from_send_args(args: tuple[Any, ...]) -> str | None:
-    """The address of ``sendto()``/``sendmsg()`` is the trailing argument.
+    """The address of ``sendto()`` is the trailing argument.
 
     ``sendto(data, address)`` and ``sendto(data, flags, address)`` both end
-    with it, and ``sendmsg`` only takes one when a destination is given, so
-    the last tuple or string in the call is the address to check.
+    with it, so the last tuple or string in the call is the address to check.
     """
     for arg in reversed(args):
         if isinstance(arg, tuple):
@@ -482,7 +481,14 @@ def socket_allow_hosts(
         blocked(inst, host, "sendto")
 
     def guarded_sendmsg(inst: socket.socket, *args: Any) -> Any:
-        host = host_from_send_args(args)
+        # sendmsg(buffers[, ancdata[, flags[, address]]]). Without an address
+        # the socket is already connected, and connect() was checked.
+        address = args[3] if len(args) > 3 else None
+        if address is None:
+            assert _true_sendmsg is not None
+            return _true_sendmsg(inst, *args)
+
+        host = host_from_send_args((address,))
         if is_allowed(inst, host):
             assert _true_sendmsg is not None
             return _true_sendmsg(inst, *args)

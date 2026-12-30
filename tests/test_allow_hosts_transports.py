@@ -6,6 +6,7 @@ socket itself is created by the real ``socket.socket``, so nothing else stops
 them.
 """
 
+import asyncio
 import socket
 
 import pytest
@@ -92,6 +93,75 @@ def test_sendmsg_outside_allow_list_is_blocked():
             pytest.warns(UserWarning, match=r"socket\.socket\.sendmsg"),
         ):
             sock.sendmsg([b"ping"], [], 0, OUTSIDE_THE_LIST)
+    finally:
+        _remove_restrictions()
+
+
+@pytest.mark.skipif(
+    not hasattr(socket.socket, "sendmsg"), reason="sendmsg is not available"
+)
+def test_sendmsg_on_connected_socket_is_permitted():
+    srv, port = _listener()
+    socket_allow_hosts(["127.0.0.1"])
+    try:
+        sock = socket.socket()
+        sock.connect(("127.0.0.1", port))
+        conn, _ = srv.accept()
+        assert sock.sendmsg([b"hi"]) == 2
+        assert conn.recv(2) == b"hi"
+        conn.close()
+        sock.close()
+    finally:
+        _remove_restrictions()
+        srv.close()
+
+
+@pytest.mark.skipif(
+    not hasattr(socket.socket, "sendmsg"), reason="sendmsg is not available"
+)
+def test_asyncio_writelines_on_allowed_host_is_permitted():
+    async def run() -> bytes:
+        received = asyncio.get_running_loop().create_future()
+
+        async def handle(
+            reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+        ) -> None:
+            received.set_result(await reader.readexactly(11))
+            writer.close()
+            await writer.wait_closed()
+
+        server = await asyncio.start_server(handle, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        try:
+            _, writer = await asyncio.open_connection("127.0.0.1", port)
+            writer.writelines([b"hello ", b"world"])
+            await writer.drain()
+            data = await asyncio.wait_for(received, timeout=5)
+            writer.close()
+            await writer.wait_closed()
+            return data
+        finally:
+            server.close()
+            await server.wait_closed()
+
+    socket_allow_hosts(["127.0.0.1"])
+    try:
+        assert asyncio.run(run()) == b"hello world"
+    finally:
+        _remove_restrictions()
+
+
+@pytest.mark.skipif(
+    not hasattr(socket.socket, "sendmsg"), reason="sendmsg is not available"
+)
+def test_socketpair_sendmsg_is_permitted():
+    socket_allow_hosts(["127.0.0.1"])
+    try:
+        first, second = socket.socketpair()
+        assert first.sendmsg([b"hi"]) == 2
+        assert second.recv(2) == b"hi"
+        first.close()
+        second.close()
     finally:
         _remove_restrictions()
 
